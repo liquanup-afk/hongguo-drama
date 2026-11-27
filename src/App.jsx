@@ -38,8 +38,17 @@ export default function App({ platformPages = {} }) {
   const backNavigation = useRef(false);
   useEffect(() => { if (mobile) console.info('HG:shared-react:ready'); }, [mobile]);
   const { stealthMode, toggleStealth, stealthError } = useStealthWindow();
+  const [stealthAutoHide, setStealthAutoHide] = useState(false);
   const [wakeRegionFocus, setWakeRegionFocus] = useState(0);
   const [wakeSettingsOpening, setWakeSettingsOpening] = useState(false);
+  useEffect(() => {
+    if (!stealthMode) return;
+    let active = true;
+    window.electronAPI.getSettings?.().then(s => {
+      if (active && s) setStealthAutoHide(s.stealth_auto_hide === true);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [stealthMode]);
   useLayoutEffect(() => initializeTheme(), []);
   const [layout, setLayout] = useState('landscape');
   const [layoutBusy, setLayoutBusy] = useState(false);
@@ -224,7 +233,7 @@ export default function App({ platformPages = {} }) {
           {page === 'player' && layout === 'portrait' && <PageMenu items={MENU} page={page} onNavigate={navigate} />}
           <div className="toolbar-actions">
             <span className="toolbar-caption">{t(appInfo?.preview ? '功能预览' : '红果短剧')}</span>
-            {!mobile && page === 'player' && <button className="btn btn-outline btn-sm" onClick={() => { setEpisodesOpen(false); toggleStealth(true); }} title={t("小窗置顶播放并在支持的系统上跨虚拟桌面可见；鼠标移开时暂停隐藏，移回继续；Esc 退出")}>{t("小窗模式")}</button>}
+            {!mobile && page === 'player' && <button className="btn btn-outline btn-sm" onClick={() => { setEpisodesOpen(false); toggleStealth(true); }} title={t("小窗置顶播放（默认移开不隐藏，可在小窗栏切换移开隐藏）；Esc 退出")}>{t("小窗模式")}</button>}
             {!mobile && page === 'player' && layout === 'portrait' && <button className="btn btn-outline btn-sm portrait-episodes-toggle" aria-expanded={episodesOpen}
               aria-controls="player-episode-panel" onClick={() => setEpisodesOpen(open => !open)}>{t(episodesOpen ? '收起选集' : '选集')}</button>}
             {page === 'player' && <button className="btn btn-outline btn-sm player-actions-toggle" aria-pressed={actionsHidden || borderless && layout === 'portrait'}
@@ -262,8 +271,16 @@ export default function App({ platformPages = {} }) {
         </nav>
         {!mobile && !appInfo?.preview && <AppUpdateNotice />}
         {!mobile && !appInfo?.preview && <AnnouncementNotice />}
-        {stealthMode && <div className="stealth-toolbar"><span>{t("移开暂停隐藏 · 移回继续")}</span><div className="stealth-toolbar-actions">
-          <button className="btn btn-outline btn-sm" disabled={wakeSettingsOpening} onClick={async () => {
+        {stealthMode && <div className="stealth-toolbar"><span>{t(stealthAutoHide ? "移开暂停隐藏 · 移回继续" : "小窗常驻置顶 · 移开不隐藏")}</span><div className="stealth-toolbar-actions">
+          <button className="btn btn-outline btn-sm" onClick={async () => {
+            const next = !stealthAutoHide;
+            setStealthAutoHide(next);
+            try {
+              const res = await window.electronAPI.saveSettings?.({ stealth_auto_hide: next });
+              if (res && res.success === false) setStealthAutoHide(!next);
+            } catch { setStealthAutoHide(!next); }
+          }}>{t(stealthAutoHide ? '关闭移开隐藏' : '开启移开隐藏')}</button>
+          {stealthAutoHide && <button className="btn btn-outline btn-sm" disabled={wakeSettingsOpening} onClick={async () => {
             if (wakeSettingsOpening) return;
             setWakeSettingsOpening(true);
             try {
@@ -273,7 +290,7 @@ export default function App({ platformPages = {} }) {
               navigate('settings');
             } catch (error) { setStorageError(error.message || '小窗切换失败，请重试'); }
             finally { setWakeSettingsOpening(false); }
-          }}>{t('设置唤醒区域')}</button>
+          }}>{t('设置唤醒区域')}</button>}
           <button className="btn btn-outline btn-sm" disabled={wakeSettingsOpening} onClick={() => toggleStealth(false)}>{t("退出小窗")}</button>
         </div></div>}
         {stealthError && <div className="app-storage-error" role="alert">{t(stealthError)}</div>}

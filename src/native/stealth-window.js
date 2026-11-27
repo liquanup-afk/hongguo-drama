@@ -1,7 +1,7 @@
 const { normalizeStealthWakeRegion } = require('./stealth-region');
 
 // Move the same live renderer into a native macOS panel; media sessions stay intact.
-function createStealthController({ screen, getWindow, BaseWindow, View, getWakeRegion = () => undefined, platform = process.platform, env = process.env }) {
+function createStealthController({ screen, getWindow, BaseWindow, View, getWakeRegion = () => undefined, getAutoHide = () => true, platform = process.platform, env = process.env }) {
   let previous = null;
   let timer = null;
   let concealed = false;
@@ -86,7 +86,10 @@ function createStealthController({ screen, getWindow, BaseWindow, View, getWakeR
     send();
     timer = setInterval(() => {
       if (win.isDestroyed()) { clearInterval(timer); timer = null; return; }
-      if (waylandSession) return;
+      if (waylandSession || !getAutoHide()) {
+        if (concealed) { reveal(win); send(); }
+        return;
+      }
       const p = screen.getCursorScreenPoint(), b = win.getBounds();
       const outside = win.isMinimized() || p.x < b.x || p.x >= b.x + b.width || p.y < b.y || p.y >= b.y + b.height;
       const region = concealed ? normalizeStealthWakeRegion(getWakeRegion()) : null;
