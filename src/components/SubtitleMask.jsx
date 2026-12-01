@@ -22,13 +22,17 @@ function saveState(next) {
   try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
 }
 
-export function useSubtitleMask(stageRef) {
+export const SUBTITLE_MASK_TOGGLE_EVENT = 'hongguo:subtitle-mask-toggle';
+export const SUBTITLE_MASK_CHANGE_EVENT = 'hongguo:subtitle-mask-changed';
+
+export function useSubtitleMask(stageRef, floating = false) {
   const [state, setState] = useState(readState);
 
   const update = useCallback((patch) => {
     setState(prev => {
       const next = typeof patch === 'function' ? patch(prev) : { ...prev, ...patch };
       saveState(next);
+      window.dispatchEvent(new CustomEvent(SUBTITLE_MASK_CHANGE_EVENT, { detail: next }));
       return next;
     });
   }, []);
@@ -42,6 +46,12 @@ export function useSubtitleMask(stageRef) {
   }, [update]);
 
   useEffect(() => {
+    const onToggleEvent = () => toggle();
+    window.addEventListener(SUBTITLE_MASK_TOGGLE_EVENT, onToggleEvent);
+    return () => window.removeEventListener(SUBTITLE_MASK_TOGGLE_EVENT, onToggleEvent);
+  }, [toggle]);
+
+  useEffect(() => {
     const win = stageRef?.current?.ownerDocument?.defaultView || window;
     const onKeyDown = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.isComposing) return;
@@ -52,8 +62,12 @@ export function useSubtitleMask(stageRef) {
       }
     };
     win.addEventListener('keydown', onKeyDown);
-    return () => win.removeEventListener('keydown', onKeyDown);
-  }, [stageRef, toggle]);
+    if (win !== window) window.addEventListener('keydown', onKeyDown);
+    return () => {
+      win.removeEventListener('keydown', onKeyDown);
+      if (win !== window) window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [stageRef, floating, toggle]);
 
   return { ...state, update, toggle, toggleMode };
 }
