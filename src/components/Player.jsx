@@ -61,7 +61,6 @@ function Player({ target, onNavigate, onSeriesSelected, onFloatingChange, active
   useLanguage();
   const mobile = window.electronAPI.platform === 'android';
   const enhancement = useVideoEnhancement();
-  const subtitleMask = useSubtitleMask(stageRef);
   const [shortcuts, setShortcuts] = useState(readShortcuts);
   const [showDanmakuControls, setShowDanmakuControls] = useState(false);
   useEffect(() => subscribeShortcuts(setShortcuts), []);
@@ -161,6 +160,7 @@ function Player({ target, onNavigate, onSeriesSelected, onFloatingChange, active
   const videoRef = useRef(null);
   const transitionFrameRef = useRef(null);
   const stageRef = useRef(null);
+  const subtitleMask = useSubtitleMask(stageRef);
   const downloadToolsRef = useRef(null);
   const fullscreenScrollRef = useRef(null);
   const playbackRateRef = useRef(playbackPreferences.rate);
