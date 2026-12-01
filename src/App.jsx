@@ -272,6 +272,7 @@ export default function App({ platformPages = {} }) {
         {!mobile && !appInfo?.preview && <AppUpdateNotice />}
         {!mobile && !appInfo?.preview && <AnnouncementNotice />}
         {stealthMode && <div className="stealth-toolbar"><span>{t(stealthAutoHide ? "移开暂停隐藏 · 移回继续" : "小窗常驻置顶 · 移开不隐藏")}</span><div className="stealth-toolbar-actions">
+          <button className="btn btn-outline btn-sm" onClick={() => window.dispatchEvent(new CustomEvent('hongguo:subtitle-mask-toggle'))}>{t('遮字幕')}</button>
           <button className="btn btn-outline btn-sm" onClick={async () => {
             const next = !stealthAutoHide;
             setStealthAutoHide(next);

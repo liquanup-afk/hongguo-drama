@@ -165,7 +165,7 @@ function Player({ target, onNavigate, onSeriesSelected, onFloatingChange, active
   const videoRef = useRef(null);
   const transitionFrameRef = useRef(null);
   const stageRef = useRef(null);
-  const subtitleMask = useSubtitleMask(stageRef);
+  const subtitleMask = useSubtitleMask(stageRef, floatingPlayer.floating);
   const downloadToolsRef = useRef(null);
   const fullscreenScrollRef = useRef(null);
   const playbackRateRef = useRef(playbackPreferences.rate);

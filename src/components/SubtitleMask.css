@@ -2,7 +2,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  z-index: 2;
+  z-index: 3;
   cursor: ns-resize;
   user-select: none;
   touch-action: none;
