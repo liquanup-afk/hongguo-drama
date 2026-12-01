@@ -1,0 +1,74 @@
+.subtitle-mask-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  cursor: ns-resize;
+  user-select: none;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-top: 1px solid transparent;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.15s ease;
+}
+
+.subtitle-mask-blur {
+  background: rgba(15, 18, 24, 0.28);
+  backdrop-filter: blur(18px) saturate(1.1);
+  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+}
+
+.subtitle-mask-black {
+  background: rgba(0, 0, 0, 0.96);
+}
+
+.subtitle-mask-bar:hover {
+  border-top-color: rgba(255, 255, 255, 0.45);
+  border-bottom-color: rgba(255, 255, 255, 0.45);
+}
+
+.subtitle-mask-tip {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.78);
+  background: rgba(0, 0, 0, 0.45);
+  padding: 2px 8px;
+  border-radius: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.subtitle-mask-bar:hover .subtitle-mask-tip {
+  opacity: 1;
+}
+
+.subtitle-mask-handle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 7px;
+  cursor: ns-resize;
+}
+
+.subtitle-mask-handle-top {
+  top: -3px;
+}
+
+.subtitle-mask-handle-bottom {
+  bottom: -3px;
+}
+
+.subtitle-mask-btn {
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 28px;
+  padding: 0 6px;
+}
+
+.subtitle-mask-btn.subtitle-mask-active {
+  color: #fff;
+  background: rgba(22, 93, 255, 0.85);
+  border-radius: 6px;
+}
