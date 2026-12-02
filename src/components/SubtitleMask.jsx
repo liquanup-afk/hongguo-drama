@@ -3,7 +3,10 @@ import { ignoresPlaybackShortcut } from '../shortcuts';
 import './SubtitleMask.css';
 
 const STORAGE_KEY = 'hongguo:subtitle-mask:v1';
-const DEFAULT_STATE = { enabled: false, bottomPct: 12, heightPct: 14, mode: 'blur' };
+const DEFAULT_STATE = { enabled: false, bottomPct: 16, heightPct: 14, mode: 'blur' };
+
+export const SUBTITLE_MASK_TOGGLE_EVENT = 'hongguo:subtitle-mask-toggle';
+export const SUBTITLE_MASK_CHANGE_EVENT = 'hongguo:subtitle-mask-changed';
 
 function readState() {
   try {
@@ -21,9 +24,6 @@ function readState() {
 function saveState(next) {
   try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
 }
-
-export const SUBTITLE_MASK_TOGGLE_EVENT = 'hongguo:subtitle-mask-toggle';
-export const SUBTITLE_MASK_CHANGE_EVENT = 'hongguo:subtitle-mask-changed';
 
 export function useSubtitleMask(stageRef, floating = false) {
   const [state, setState] = useState(readState);
@@ -43,6 +43,14 @@ export function useSubtitleMask(stageRef, floating = false) {
 
   const toggleMode = useCallback(() => {
     update(prev => ({ ...prev, mode: prev.mode === 'black' ? 'blur' : 'black' }));
+  }, [update]);
+
+  const adjustHeight = useCallback((delta) => {
+    update(prev => {
+      const nextHeight = Math.max(4, Math.min(45, Math.round((prev.heightPct + delta) * 10) / 10));
+      const nextBottom = Math.max(0, Math.min(96 - nextHeight, prev.bottomPct));
+      return { ...prev, heightPct: nextHeight, bottomPct: nextBottom };
+    });
   }, [update]);
 
   useEffect(() => {
@@ -69,7 +77,7 @@ export function useSubtitleMask(stageRef, floating = false) {
     };
   }, [stageRef, floating, toggle]);
 
-  return { ...state, update, toggle, toggleMode };
+  return { ...state, update, toggle, toggleMode, adjustHeight };
 }
 
 export default function SubtitleMask({ mask, stageRef }) {
@@ -117,20 +125,31 @@ export default function SubtitleMask({ mask, stageRef }) {
     doc.addEventListener('pointercancel', onUp);
   };
 
+  const pillBottom = Math.min(92, mask.bottomPct + mask.heightPct);
+
   return (
-    <div
-      className={`subtitle-mask-bar subtitle-mask-${mask.mode}`}
-      style={{ bottom: `${mask.bottomPct}%`, height: `${mask.heightPct}%` }}
-      onPointerDown={startDrag('move')}
-      onClick={(e) => e.stopPropagation()}
-      onDoubleClick={(e) => { e.stopPropagation(); mask.toggleMode(); }}
-      title="上下拖动调位置 · 拖上下边缘调高度 · 双击切换毛玻璃/纯黑 · 按 B 开关"
-    >
-      <div className="subtitle-mask-handle subtitle-mask-handle-top" onPointerDown={startDrag('top')} />
-      <span className="subtitle-mask-tip">
-        {mask.mode === 'blur' ? '毛玻璃遮字幕 · 拖动调位 · 双击切纯黑' : '纯黑遮字幕 · 拖动调位 · 双击切毛玻璃'}
-      </span>
-      <div className="subtitle-mask-handle subtitle-mask-handle-bottom" onPointerDown={startDrag('bottom')} />
-    </div>
+    <>
+      <div
+        className={`subtitle-mask-bar subtitle-mask-${mask.mode}`}
+        style={{ bottom: `${mask.bottomPct}%`, height: `${mask.heightPct}%` }}
+        onPointerDown={startDrag('move')}
+        onClick={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => { e.stopPropagation(); mask.toggleMode(); }}
+      >
+        <div className="subtitle-mask-handle subtitle-mask-handle-top" onPointerDown={startDrag('top')} />
+        <div className="subtitle-mask-handle subtitle-mask-handle-bottom" onPointerDown={startDrag('bottom')} />
+      </div>
+      <div
+        className="subtitle-mask-dock"
+        style={{ bottom: `${pillBottom}%` }}
+        onClick={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
+      >
+        <span className="subtitle-mask-drag" onPointerDown={startDrag('move')} title="按住上下拖动遮罩位置">↕ 遮罩</span>
+        <button type="button" onClick={() => mask.adjustHeight(2)} title="调高遮罩">+</button>
+        <button type="button" onClick={() => mask.adjustHeight(-2)} title="调矮遮罩">-</button>
+        <button type="button" onClick={mask.toggleMode} title="切换毛玻璃/纯黑">{mask.mode === 'blur' ? '纯黑' : '模糊'}</button>
+      </div>
+    </>
   );
 }
